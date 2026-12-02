@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tını — sana özel müzik önerileri</title>
+    <meta name="description" content="Spotify dinleme geçmişini yükle: hiç dinlemediğin sanatçılar, ruh hâline göre listeler, haftanın keşfi ve unuttuğun favorilerin." />
+    <meta name="theme-color" content="#120f14" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn-images.dzcdn.net" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <div class="glow" aria-hidden="true"></div>
+
+    <header class="top">
+      <a class="logo" href="#/" aria-label="Tını ana sayfa">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="logo-word">Tını</span>
+      </a>
+      <nav class="tabs" aria-label="Bölümler">
+        <a href="#/" data-tab="bugun">Bugün</a>
+        <a href="#/kesfet" data-tab="kesfet">İlk defa dinle</a>
+        <a href="#/modlar" data-tab="modlar">Ruh hâli</a>
+        <a href="#/begendim" data-tab="begendim">Beğendiklerim</a>
+        <a href="#/profil" data-tab="profil">Ben</a>
+      </nav>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <div class="player" id="player" hidden>
+      <img class="pl-img" alt="" />
+      <div class="pl-txt">
+        <b class="pl-t"></b>
+        <span class="pl-a"></span>
+      </div>
+      <button class="pl-btn pl-prev" aria-label="Önceki">
+        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
+      </button>
+      <button class="pl-btn pl-play" aria-label="Çal / duraklat">
+        <svg class="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>
+        <svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+      </button>
+      <button class="pl-btn pl-next" aria-label="Sonraki">
+        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+      </button>
+      <a class="pl-btn pl-sp" target="_blank" rel="noopener" aria-label="Spotify'da aç">
+        <svg viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14zM5 5h5v2H5v12h12v-5h2v7H3V5z" /></svg>
+      </a>
+      <div class="pl-bar"><i></i></div>
+    </div>
+
+    <nav class="dock" aria-label="Bölümler">
+      <a href="#/" data-tab="bugun">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z" /></svg>Bugün
+      </a>
+      <a href="#/kesfet" data-tab="kesfet">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm4.5 5.5l-3 6-6 3 3-6z" /></svg>Keşfet
+      </a>
+      <a href="#/modlar" data-tab="modlar">
+        <svg viewBox="0 0 24 24"><path d="M4 14h3v6H4zM10.5 8h3v12h-3zM17 4h3v16h-3z" /></svg>Ruh hâli
+      </a>
+      <a href="#/begendim" data-tab="begendim">
+        <svg viewBox="0 0 24 24"><path d="M12 21l-1.5-1.3C5 15 2 12.2 2 8.6 2 5.6 4.4 3.3 7.3 3.3c1.7 0 3.4.8 4.7 2.1 1.3-1.3 3-2.1 4.7-2.1 2.9 0 5.3 2.3 5.3 5.3 0 3.6-3 6.4-8.5 11.1z" /></svg>Beğendim
+      </a>
+      <a href="#/profil" data-tab="profil">
+        <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-9 2.2-9 5v2h18v-2c0-2.8-4.6-5-9-5z" /></svg>Ben
+      </a>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <audio id="audio" preload="none"></audio>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

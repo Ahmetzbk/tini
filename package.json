@@ -1,0 +1,11 @@
+{
+  "name": "muzik-oneri",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev-server.js",
+    "live": "LIVE=1 node tools/dev-server.js",
+    "test": "node test/run.js",
+    "deploy": "wrangler deploy"
+  }
+}
