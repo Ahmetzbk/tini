@@ -275,7 +275,7 @@ export async function yearView({ view, profile, api, year, toast }) {
   view.innerHTML = `<section class="lhead"><span class="tag">Yıl özeti</span><h1>${y}</h1>
       <p class="sub">${fmt.format(mins(Y.ms))} dakika · ${fmt.format(Y.p)} şarkı · ${fmt.format(Y.nArtists)} sanatçı</p>
       ${years.length > 1 ? `<div class="chips" style="margin-top:14px">${years.map((x) => `<a class="chip${x === y ? " on" : ""}" href="#/ozet/${x}">${x}</a>`).join("")}</div>` : ""}
-      <div class="row-btns" style="margin-top:18px"><button class="btn pri" id="story">Hikâyeyi oynat</button><button class="btn" id="card">Paylaşım kartı</button></div></section>
+      <div class="row-btns" style="margin-top:18px"><a class="btn pri" href="#/ozet/${y}/paylas">Instagram'da paylaş</a><button class="btn" id="story">Hikâyeyi oynat</button><button class="btn" id="card">Özet kartı</button></div></section>
     <section class="sec"><h2 style="margin-bottom:6px">${recShort} ile karşılaştır</h2>
       <p class="small" style="margin:0 0 14px">${rec} yılın tamamını değil, yaklaşık 1 Ocak – ${cut} arasını sayar (kesin tarihini açıklamaz). Soldaki sütun o döneme göre tahminimiz; ${yt ? "Recap'teki" : "Wrapped'taki"} sayılarla yan yana koy.</p>
       <div class="cmp">

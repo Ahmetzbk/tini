@@ -6,6 +6,7 @@ import { buildProfile, pickProfile, forgotten } from "./profil.js";
 import { api, etiketIste, clearCache, onizleme } from "./api.js";
 import * as M from "./motor.js";
 import { yearView, yearsOf } from "./yilozet.js";
+import { shareView } from "./paylas.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -994,6 +995,8 @@ async function route() {
     else if (r === "unuttun") await forgottenView();
     else if (r === "begendim") likedView();
     else if (r === "profil") profileView();
+    else if (r === "ozet" && parts[2] === "paylas")
+      await shareView({ view, profile, api, year: arg, toast });
     else if (r === "ozet")
       await yearView({ view, profile, api, year: arg, toast });
     else location.hash = "#/";

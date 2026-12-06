@@ -19,6 +19,10 @@ something that reads *my whole history* and points me at artists I have never pl
 - **Forgotten favourites:** songs you played a lot and have not opened for months.
 - **Year in review:** story slides, a 1080×1920 share card, and a side-by-side comparison with the
   window Spotify Wrapped / YouTube Music Recap counts (roughly 1 Jan – 15 Nov).
+- **Share it as Instagram stories:** pick from up to 13 story cards — seven of them show what
+  Wrapped does not (the year's first song, most replays in one day, the longest run of days, the most
+  loyal artist, listening hours, the busiest month and day, the most skipped song) — and share them
+  all at once, or download them as a ZIP.
 - **Likes teach it:** ♥ adds an artist's neighbours to your picks, ⊘ removes an artist for good.
 - **Take lists out:** every song opens in Spotify or YouTube Music; whole lists copy as text for
   TuneMyMusic / Soundiiz.

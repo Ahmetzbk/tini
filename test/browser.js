@@ -15,7 +15,9 @@ export async function browser(root, ok, zipBuf, ytZip) {
   // `npm i -D puppeteer-core`; on the author's PC it comes from a sibling project.
   let puppeteer;
   try {
-    puppeteer = createRequire(path.join(root, "package.json"))("puppeteer-core");
+    puppeteer = createRequire(path.join(root, "package.json"))(
+      "puppeteer-core",
+    );
   } catch {
     puppeteer = createRequire(
       path.join(root, "..", "tengri-alplari", "package.json"),
@@ -274,6 +276,81 @@ export async function browser(root, ok, zipBuf, ytZip) {
     await page.click(".st-x");
     check(await page.$eval("#st", (e) => e.hidden), "year: story closes");
 
+    // Stories to share: pick, render, download all as a ZIP.
+    await page.goto(base + "#/ozet/2024");
+    await page.waitForSelector('a[href="#/ozet/2024/paylas"]');
+    await page.click('a[href="#/ozet/2024/paylas"]');
+    await page.waitForSelector(".story-pick");
+    const nCards = await page.$$eval(".story-pick", (e) => e.length);
+    check(nCards >= 10, "stories: cards to pick " + nCards);
+    check(
+      (await page.$$eval(".story-pick .nw-tag", (e) => e.length)) >= 5,
+      "stories: several marked as not in Wrapped",
+    );
+    await page.waitForFunction(
+      () => document.querySelector("#paylas").textContent === "Paylaş",
+      { timeout: 60000 },
+    );
+    const blank = await page.$$eval(
+      ".story-pick canvas",
+      (cs) =>
+        cs.filter((cv) => {
+          const d = cv
+            .getContext("2d")
+            .getImageData(0, 0, cv.width, cv.height).data;
+          let lit = 0;
+          for (let i = 0; i < d.length; i += 400) if (d[i] > 180) lit++;
+          return lit < 5;
+        }).length,
+    );
+    check(blank === 0, "stories: every thumbnail drawn (blank " + blank + ")");
+    await page.screenshot({
+      path: path.join(shots, "16-stories.png"),
+      fullPage: true,
+    });
+    await page.click("#hepsi");
+    await page.waitForFunction(
+      (n) =>
+        document.querySelector("#pn").textContent === String(n) &&
+        document.querySelector("#paylas").textContent === "Paylaş",
+      { timeout: 90000 },
+      nCards,
+    );
+    check(true, "stories: all picked and rendered");
+    const dlDir = path.join(shots, "dl");
+    fs.rmSync(dlDir, { recursive: true, force: true });
+    fs.mkdirSync(dlDir, { recursive: true });
+    const cdp = await page.createCDPSession();
+    await cdp.send("Browser.setDownloadBehavior", {
+      behavior: "allow",
+      downloadPath: dlDir,
+    });
+    await page.click("#indir");
+    let zipName = "";
+    for (let i = 0; i < 40 && !zipName; i++) {
+      await sleep(250);
+      zipName = fs.readdirSync(dlDir).find((f) => f.endsWith(".zip")) || "";
+    }
+    check(!!zipName, "stories: ZIP downloaded (" + zipName + ")");
+    if (zipName) {
+      const { unzip } = await import("../public/js/zip.js");
+      const buf = fs.readFileSync(path.join(dlDir, zipName));
+      const got = await unzip(
+        buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+        /\.png$/i,
+      );
+      const pngs = Object.keys(got);
+      check(
+        pngs.length === nCards,
+        "stories: ZIP holds every card (" + pngs.length + ")",
+      );
+    }
+    await page.click(".story-pick");
+    check(
+      (await page.$eval("#pn", (e) => e.textContent)) === String(nCards - 1),
+      "stories: a tap unpicks",
+    );
+
     // Reload: opens from the device cache quickly.
     const t1 = Date.now();
     await page.goto(base + "#/", { waitUntil: "domcontentloaded" });
@@ -297,7 +374,14 @@ export async function browser(root, ok, zipBuf, ytZip) {
         isMobile: w < 800,
         hasTouch: w < 800,
       });
-      for (const r of ["#/", "#/kesfet", "#/mod/parti", "#/profil", "#/ozet"]) {
+      for (const r of [
+        "#/",
+        "#/kesfet",
+        "#/mod/parti",
+        "#/profil",
+        "#/ozet",
+        "#/ozet/2024/paylas",
+      ]) {
         await page.goto(base + r);
         await page.waitForSelector(
           r === "#/profil"
@@ -306,7 +390,9 @@ export async function browser(root, ok, zipBuf, ytZip) {
               ? ".week"
               : r === "#/ozet"
                 ? ".cmp"
-                : ".tr",
+                : r.endsWith("paylas")
+                  ? ".story-pick"
+                  : ".tr",
           { timeout: 20000 },
         );
         await sleep(200);

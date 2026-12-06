@@ -262,6 +262,57 @@ hh[1] = 9;
 hh[14] = 3;
 ok(persona(hh).ad === "Gece kuşu", "year: night listener named");
 
+// What Wrapped does not show, on hand-made plays.
+{
+  const { yearStats } = await import("../public/js/profil.js");
+  const at = (d, h, m = 0) => new Date(2025, 0, d, h, m).getTime();
+  const ev = (t, a, s, ms = 200000, sk = false) => ({
+    t,
+    a,
+    s,
+    ms,
+    sk,
+    uri: "",
+  });
+  const E = [
+    ev(at(1, 0, 12), "Duman", "Bal"),
+    ev(at(1, 9), "Duman", "Bal"),
+    ev(at(2, 9), "Gece", "Yol"),
+    ev(at(2, 10), "Gece", "Yol"),
+    ev(at(2, 11), "Gece", "Yol"),
+    ev(at(2, 12), "Gece", "Yol"),
+    ev(at(3, 2), "Duman", "Bal"),
+    ev(at(3, 3), "Kalben", "Sen", 4000, true),
+    ev(at(3, 4), "Kalben", "Sen", 4000, true),
+    ev(at(3, 5), "Kalben", "Sen", 4000, true),
+    ev(new Date(2025, 5, 1, 12).getTime(), "Duman", "Bal"),
+  ];
+  const X = yearStats(E)[2025].ek;
+  ok(
+    X.ilk.s === "Bal" && new Date(X.ilk.t).getMinutes() === 12,
+    "extras: the year's first song",
+  );
+  ok(
+    X.tekrar &&
+      X.tekrar.s === "Yol" &&
+      X.tekrar.n === 4 &&
+      X.tekrar.d === "2025-01-02",
+    "extras: most replays in a day",
+  );
+  ok(
+    X.seri && X.seri.n === 3,
+    "extras: longest run of days " + (X.seri && X.seri.n),
+  );
+  ok(X.sadik.n === "Duman" && X.sadik.ay === 2, "extras: most loyal artist");
+  ok(
+    X.atla && X.atla.s === "Sen" && X.atla.n === 3,
+    "extras: most skipped song",
+  );
+  ok(Math.abs(X.atlaOran - 3 / 11) < 1e-9, "extras: skip rate");
+  ok(Math.abs(X.gece - 2 / 8) < 1e-9, "extras: night share " + X.gece);
+  ok(X.pay.n === "Duman", "extras: top artist's share");
+}
+
 // ---------- engine ----------
 const M = await import("../public/js/motor.js");
 const api = {
