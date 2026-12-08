@@ -320,6 +320,10 @@ const api = {
     (await call("sanatci?ad=" + encodeURIComponent(n))).body,
   benzer: async (id) => (await call("benzer/" + id)).body,
   kart: async (id) => (await call("kart/" + id)).body,
+  arama: async (q) => (await call("arama?q=" + encodeURIComponent(q))).body,
+  sarki: async (id) => (await call("sarki/" + id)).body,
+  radyo: async (id) => (await call("radyo/" + id)).body,
+  albumx: async (id) => (await call("albumx/" + id)).body,
 };
 const steps = [];
 const G = await M.buildGraph(P, {}, api, (s) => steps.push(s));
@@ -421,6 +425,77 @@ ok(
   GQ.seeds.length === 3 && M.rankNew(GQ).length > 20,
   "quick start: picks alone give a graph",
 );
+
+// ---------- like this one ----------
+{
+  const B = await import("../public/js/benzer.js");
+  ok(
+    B.tempoNear(100, 100) === 1 &&
+      B.tempoNear(100, 200) === 1 &&
+      B.tempoNear(100, 160) === 0,
+    "like: tempo near, half and double time count",
+  );
+  ok(B.tempoNear(0, 120) === null, "like: no tempo, no score");
+  const found = await api.arama("Sanatçı 050");
+  ok(
+    found.tracks.length >= 1 && found.albums.length >= 1,
+    "like: search gives songs and albums",
+  );
+  const s = await api.sarki(found.tracks[0].id);
+  ok(
+    s.bpm > 0 && s.yil > 1990,
+    "like: a song's tempo and year (" + s.bpm + ", " + s.yil + ")",
+  );
+  const seed = await B.seedOf("t", found.tracks[0].id, api);
+  ok(
+    seed.genres.length && seed.aid === 1049,
+    "like: the seed song with its album's genre",
+  );
+  const L = await B.likeThis(seed, api, { known: new Set(P.known) });
+  const per = new Map();
+  L.forEach((t) => per.set(t.a, (per.get(t.a) || 0) + 1));
+  ok(L.length >= 20, "like: songs found " + L.length);
+  ok(
+    !L.some((t) => t.dz === seed.id),
+    "like: the seed itself is not in the list",
+  );
+  ok(
+    [...per].every(([a, n]) => n <= (a === seed.a ? 3 : 2)),
+    "like: at most 3 from the artist, 2 from others",
+  );
+  ok(
+    L.every((t) => t.neden),
+    "like: every song says why",
+  );
+  // Near tempos come before far ones.
+  const ranks = (f) => {
+    const r = L.map((t, k) => [t, k]).filter(
+      ([t]) => t.bpm && f(B.tempoNear(seed.bpm, t.bpm)),
+    );
+    return r.length ? r.reduce((a, [, k]) => a + k, 0) / r.length : NaN;
+  };
+  const rNear = ranks((x) => x > 0.5);
+  const rFar = ranks((x) => x === 0);
+  ok(
+    !(rNear >= rFar),
+    `like: near tempos rank higher (avg place ${rNear.toFixed(1)} vs ${rFar.toFixed(1)})`,
+  );
+  const LY = await B.likeThis(seed, api, {
+    known: new Set(P.known),
+    yalnizYeni: true,
+  });
+  ok(LY.length > 5 && LY.every((t) => t.yeni), "like: new artists only");
+  const aseed = await B.seedOf("a", found.albums[0].id, api);
+  ok(
+    aseed.bpm > 0 && aseed.skip.size === 6,
+    "like: an album seeds by its songs' tempo",
+  );
+  const LA = await B.likeThis(aseed, api, {});
+  ok(
+    LA.length >= 20 && !LA.some((t) => aseed.skip.has(t.dz)),
+    "like: the album's own songs are left out",
+  );
+}
 
 if (process.argv.includes("--no-browser")) finish();
 else {

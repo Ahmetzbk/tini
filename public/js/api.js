@@ -2,7 +2,18 @@
 
 const KEY = "tini-veri-v1";
 const DAY = 86400000;
-const TTL = { sanatci: 30, benzer: 10, kart: 3, etiket: 30, bul: 30, ara: 1 };
+const TTL = {
+  sanatci: 30,
+  benzer: 10,
+  kart: 3,
+  etiket: 30,
+  bul: 30,
+  ara: 1,
+  arama: 1,
+  sarki: 30,
+  radyo: 1,
+  albumx: 30,
+};
 
 let store = {};
 try {
@@ -84,6 +95,10 @@ export const api = {
   benzer: (id) => get("benzer", "benzer/" + id),
   kart: (id) => get("kart", "kart/" + id),
   bul: (a, t) => get("bul", `bul?a=${enc(a)}&t=${enc(t)}`),
+  arama: (q) => get("arama", "arama?q=" + enc(q)),
+  sarki: (id) => get("sarki", "sarki/" + id),
+  radyo: (id) => get("radyo", "radyo/" + id),
+  albumx: (id) => get("albumx", "albumx/" + id),
   // Cached tags only, no request (moods use what has arrived so far).
   etiketVar: (ad) => {
     const h = store["etiket:etiket?ad=" + enc(ad)];

@@ -204,6 +204,95 @@ async function bul(a, t, ctx) {
   );
 }
 
+// ---------- "like this one": a song or an album as the seed ----------
+const year = (s) => (/^\d{4}/.test(s || "") ? +s.slice(0, 4) : null);
+
+async function arama(q, ctx) {
+  const t = String(q || "")
+    .trim()
+    .slice(0, 80);
+  if (!t) return json({ tracks: [], albums: [] });
+  return cached(
+    ctx,
+    "arama/" + encodeURIComponent(norm(t)),
+    86400,
+    async () => {
+      const [tr, al] = await Promise.all([
+        dz("search/track?limit=8&q=" + encodeURIComponent(t)),
+        dz("search/album?limit=6&q=" + encodeURIComponent(t)),
+      ]);
+      return json(
+        {
+          tracks: ((tr && tr.data) || []).map(trackOut),
+          albums: ((al && al.data) || []).map((a) => ({
+            id: a.id,
+            t: a.title,
+            a: a.artist && a.artist.name,
+            aid: a.artist && a.artist.id,
+            img: a.cover_medium || "",
+            n: a.nb_tracks || 0,
+            tur: a.record_type || "album",
+          })),
+        },
+        200,
+        86400,
+      );
+    },
+  );
+}
+
+// One track with its tempo (bpm), loudness (gain) and year.
+async function sarki(id, ctx) {
+  return cached(ctx, "sarki/" + id, 2592000, async () => {
+    const t = await dz("track/" + id);
+    if (!t || !t.id) return json({ id: null }, 404);
+    return json(
+      {
+        ...trackOut(t),
+        bpm: t.bpm || 0,
+        gain: typeof t.gain === "number" ? t.gain : null,
+        yil: year(t.release_date),
+      },
+      200,
+      2592000,
+    );
+  });
+}
+
+// The artist's radio: Deezer's own mix of that artist and similar ones.
+async function radyo(id, ctx) {
+  return cached(ctx, "radyo/" + id, 86400, async () => {
+    const d = await dz(`artist/${id}/radio?limit=40`);
+    return json({ data: ((d && d.data) || []).map(trackOut) }, 200, 86400);
+  });
+}
+
+async function albumx(id, ctx) {
+  return cached(ctx, "albumx/" + id, 2592000, async () => {
+    const a = await dz("album/" + id);
+    if (!a || !a.id) return json({ id: null }, 404);
+    return json(
+      {
+        id: a.id,
+        t: a.title,
+        a: a.artist && a.artist.name,
+        aid: a.artist && a.artist.id,
+        img: a.cover_medium || "",
+        yil: year(a.release_date),
+        genres: ((a.genres && a.genres.data) || []).map((g) => ({
+          id: g.id,
+          name: g.name,
+        })),
+        tracks: ((a.tracks && a.tracks.data) || [])
+          .slice(0, 30)
+          .map((t) => t.id),
+      },
+      200,
+      2592000,
+    );
+  });
+}
+
 async function dinle(id) {
   const d = await dz("track/" + id);
   if (!d || !d.preview) return json({ error: "onizleme-yok" }, 404);
@@ -229,6 +318,10 @@ export default {
       if ((m = /^benzer\/(\d{1,12})$/.exec(p))) return await benzer(m[1], ctx);
       if ((m = /^kart\/(\d{1,12})$/.exec(p))) return await kart(m[1], ctx);
       if ((m = /^dinle\/(\d{1,14})$/.exec(p))) return await dinle(m[1]);
+      if (p === "arama") return await arama(q.get("q"), ctx);
+      if ((m = /^sarki\/(\d{1,14})$/.exec(p))) return await sarki(m[1], ctx);
+      if ((m = /^radyo\/(\d{1,12})$/.exec(p))) return await radyo(m[1], ctx);
+      if ((m = /^albumx\/(\d{1,12})$/.exec(p))) return await albumx(m[1], ctx);
       return json({ error: "yok" }, 404);
     } catch (e) {
       return json({ error: "kaynak", detail: String(e && e.message) }, 503);

@@ -13,6 +13,9 @@ something that reads *my whole history* and points me at artists I have never pl
   artist names go to the server, to find similar artists.
 - **İlk defa dinle (first listen):** artists that are *never* in your history, close to the ones you
   love, with the reason ("close to: Duman, Mor ve Ötesi") and 30-second previews.
+- **Like this one:** pick any song or album and get 30 songs like it — from the artist's radio and
+  related artists, ranked by genre, tempo (half and double time count), year and loudness, with the
+  reason on each. Works without uploading anything.
 - **Moods and genres:** Energetic, Calm, Melancholic, Focus, Party, Night — at least 60 % of each
   list is new to you. *Night* leans on the artists you actually play after 22:00.
 - **The week's discovery:** 20 songs from 20 new artists, the same all week, new every Monday.

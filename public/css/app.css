@@ -1527,3 +1527,86 @@ body.storying {
 .share-bar .row-btns .btn {
   min-height: 44px;
 }
+
+/* ---------- like this one ---------- */
+.seeds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.seed {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+}
+.seed img,
+.seed .ph {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--card2);
+}
+.seed-txt {
+  min-width: 0;
+}
+.seed-txt b,
+.seed-txt span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seed-txt b {
+  font-size: 15px;
+}
+.seed-txt span {
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.seed-k {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.seed-cover {
+  width: 112px;
+  height: 112px;
+  border-radius: 14px;
+  object-fit: cover;
+  margin-bottom: 14px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+}
+.like-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.like-cta b {
+  display: block;
+  font: 800 21px/1.15 var(--disp);
+  margin-bottom: 2px;
+}
+.like-cta span {
+  color: var(--mute);
+  font-size: 14px;
+}
+.like-cta i {
+  font-style: normal;
+  font: 800 24px var(--disp);
+  color: var(--acc);
+}

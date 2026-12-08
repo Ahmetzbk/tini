@@ -437,6 +437,37 @@ export async function browser(root, ok, zipBuf, ytZip) {
       await page.screenshot({ path: path.join(shots, `08-home-${w}.png`) });
     }
 
+    // Like this one, without any export: search, pick, a list.
+    await page.goto(base + "#/");
+    await page.waitForSelector(".like-cta");
+    check(true, "like: offered on the home page");
+    await page.goto(base + "#/benzer");
+    await page.type(".search input", "Sanatçı 050");
+    await page.waitForSelector(".seeds .seed");
+    check(
+      (
+        await page.$$eval(".seed-k", (e) => e.map((x) => x.textContent))
+      ).includes("Albüm"),
+      "like: songs and albums to pick",
+    );
+    await page.screenshot({ path: path.join(shots, "17-like-search.png") });
+    await page.click(".seeds .seed");
+    await page.waitForSelector(".tracks .tr", { timeout: 60000 });
+    const nLike = await page.$$eval(".tracks .tr", (e) => e.length);
+    check(nLike >= 20, "like: a list of " + nLike);
+    check(
+      /gibi$/.test(await page.$eval(".lhead h1", (e) => e.textContent)),
+      "like: titled after the seed",
+    );
+    check(!!(await page.$(".seed-cover")), "like: the seed's cover on top");
+    await page.screenshot({ path: path.join(shots, "18-like-list.png") });
+    await page.goto(base + "#/benzer");
+    await page.waitForSelector(".seeds .seed");
+    check(
+      (await page.$$(".seeds .seed")).length >= 1,
+      "like: the last pick is remembered",
+    );
+
     // Quick start without data.
     await page.setViewport({
       width: 390,
@@ -452,6 +483,10 @@ export async function browser(root, ok, zipBuf, ytZip) {
     check(
       await page.evaluate(() => !localStorage.getItem("tini-profil-v1")),
       "wipe: data removed",
+    );
+    check(
+      !!(await page.$('.intro a[href="#/benzer"]')),
+      "like: offered on the intro (no data needed)",
     );
 
     // YouTube Music: the steps tab, then a Takeout ZIP.

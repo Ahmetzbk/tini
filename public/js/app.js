@@ -7,6 +7,7 @@ import { api, etiketIste, clearCache, onizleme } from "./api.js";
 import * as M from "./motor.js";
 import { yearView, yearsOf } from "./yilozet.js";
 import { shareView } from "./paylas.js";
+import { seedOf, likeThis } from "./benzer.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -491,7 +492,8 @@ function introView() {
       <p class="sub">Dinleme geçmişini yükle; hiç dinlemediğin sanatçıları, ruh hâline göre listeleri, haftanın keşfini ve unuttuğun favorilerini bul.</p>
       <div class="sec">${dropZone("drop")}</div>
       <div class="or">verin henüz gelmediyse</div>
-      <a class="btn" href="#/basla">Sevdiğin sanatçıları seçerek başla</a>
+      <div class="row-btns"><a class="btn pri" href="#/benzer">Bir şarkı seç, benzerlerini bul</a>
+      <a class="btn" href="#/basla">Sevdiğin sanatçılarla başla</a></div>
     </div>
     <div>
       <h2>Verini nasıl alırsın?</h2>
@@ -618,6 +620,7 @@ async function homeView() {
             `<a class="mood" href="#/mod/${k}" style="--c:${m.renk}"><b>${m.ad}</b><span>${m.alt}</span></a>`,
         )
         .join("")}</div></section>
+    <a class="like-cta sec" href="#/benzer"><span><b>Buna benzer</b>Bir şarkı ya da albüm seç, onun gibilerini bulayım.</span><i aria-hidden="true">→</i></a>
     <section class="sec"><div class="sec-h"><h2>İlk defa dinle</h2><a href="#/kesfet">Tümü</a></div>
       <div class="rail">${fresh
         .slice(0, 14)
@@ -773,7 +776,7 @@ async function moodsView() {
     <section class="sec"><div class="sec-h"><h2>Türe göre</h2></div>
       <div class="chips">${genres.map((x) => `<a class="chip" href="#/tur/${x.id}">${esc(x.name)}</a>`).join("")}</div></section>
     <section class="sec"><div class="sec-h"><h2>Diğer</h2></div><div class="chips">
-      <a class="chip" href="#/hafta">Haftanın Keşfi</a><a class="chip" href="#/unuttun">Unuttuğun favoriler</a>
+      <a class="chip" href="#/benzer">Buna benzer</a><a class="chip" href="#/hafta">Haftanın Keşfi</a><a class="chip" href="#/unuttun">Unuttuğun favoriler</a>
       <a class="chip" href="#/begendim">Beğendiklerim</a></div></section>`;
 }
 
@@ -964,6 +967,95 @@ function profileView() {
   };
 }
 
+// ---------- like this one ----------
+const SON = "tini-benzer-son";
+function pickRow(x, kind) {
+  return `<li><a class="seed" href="#/benzer/${kind}/${x.id}">
+    ${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" />` : '<span class="ph"></span>'}
+    <span class="seed-txt"><b>${esc(x.t)}</b><span>${esc(x.a)}</span></span>
+    <span class="seed-k">${kind === "a" ? "Albüm" : "Şarkı"}</span></a></li>`;
+}
+function likeSearchView() {
+  const son = load(SON, []);
+  view.innerHTML = `<section class="lhead"><span class="tag">Buna benzer</span>
+      <h1>Bir şarkı ya da albüm seç</h1>
+      <p class="sub">Onun gibi şarkılar bulayım: aynı türde, yakın tempoda, aynı dönemden, benzer sanatçılardan.</p></section>
+    <form class="search" role="search"><input type="search" placeholder="Şarkı ya da albüm: Bal, Duman, OK Computer…" aria-label="Şarkı ya da albüm ara" autocomplete="off" /></form>
+    <div id="res">${
+      son.length
+        ? `<section class="sec"><h2 style="margin-bottom:10px">Son seçtiklerin</h2><ul class="seeds">${son.map((x) => pickRow(x, x.k)).join("")}</ul></section>`
+        : ""
+    }</div>`;
+  const inp = $(".search input", view);
+  const res = $("#res", view);
+  let t = 0;
+  const look = async () => {
+    const q = inp.value.trim();
+    if (!q) return;
+    const r = await api.arama(q).catch(() => ({ tracks: [], albums: [] }));
+    if (inp.value.trim() !== q) return;
+    res.innerHTML =
+      (r.tracks.length
+        ? `<section class="sec"><h2 style="margin-bottom:10px">Şarkılar</h2><ul class="seeds">${r.tracks.map((x) => pickRow(x, "t")).join("")}</ul></section>`
+        : "") +
+        (r.albums.length
+          ? `<section class="sec"><h2 style="margin-bottom:10px">Albümler</h2><ul class="seeds">${r.albums.map((x) => pickRow(x, "a")).join("")}</ul></section>`
+          : "") ||
+      `<div class="empty">"${esc(q)}" için bir şey bulamadım.</div>`;
+  };
+  inp.oninput = () => (clearTimeout(t), (t = setTimeout(look, 300)));
+  $(".search", view).onsubmit = (e) => (e.preventDefault(), look());
+  inp.focus({ preventScroll: true });
+}
+async function likeView(kind, id) {
+  if (!["t", "a"].includes(kind) || !/^\d+$/.test(id || ""))
+    return (location.hash = "#/benzer");
+  loadingView("Seçtiğin dinleniyor", 0.05);
+  const seed = await seedOf(kind, id, api);
+  const son = load(SON, []).filter((x) => !(x.k === kind && x.id === seed.id));
+  son.unshift({ k: kind, id: seed.id, t: seed.t, a: seed.a, img: seed.img });
+  store(SON, son.slice(0, 8));
+  const known = new Set(profile ? profile.known : []);
+  const yalniz =
+    !!profile && sessionStorage.getItem("tini-yalniz-yeni") === "1";
+  const tracks = await likeThis(seed, api, {
+    known,
+    sevme: prefs.sevme,
+    yalnizYeni: yalniz,
+    onStep: (s, f) => loadingView(s, f),
+  });
+  const bits = [esc(seed.a)];
+  if (seed.bpm) bits.push(`tempo ${Math.round(seed.bpm)} BPM`);
+  if (seed.genres && seed.genres[0]) bits.push(esc(seed.genres[0].name));
+  if (seed.yil) bits.push(seed.yil);
+  listView({
+    tag: kind === "a" ? "Bu albüme benzer" : "Bu şarkıya benzer",
+    title: `${seed.t} gibi`,
+    sub: bits.join(" · "),
+    tracks,
+    key: "benzer",
+    note: `<div class="chips" style="margin-top:14px">
+        ${
+          profile
+            ? `<button class="chip${yalniz ? "" : " on"}" data-yeni="0">Hepsi</button><button class="chip${yalniz ? " on" : ""}" data-yeni="1">Yalnız yeni sanatçılar</button>`
+            : ""
+        }
+        <a class="chip" href="#/benzer">Başka şarkı seç</a></div>`,
+    empty: "Buna benzer bir şey bulamadım; başka bir şarkı dene.",
+  });
+  const cover = seed.img
+    ? `<img class="seed-cover" src="${esc(seed.img)}" alt="" />`
+    : "";
+  $(".lhead", view).insertAdjacentHTML("afterbegin", cover);
+  $$("[data-yeni]", view).forEach(
+    (b) =>
+      (b.onclick = () => {
+        sessionStorage.setItem("tini-yalniz-yeni", b.dataset.yeni);
+        route();
+      }),
+  );
+}
+
 // ---------- router ----------
 async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
@@ -975,6 +1067,7 @@ async function route() {
     mod: "modlar",
     tur: "modlar",
     hafta: "bugun",
+    benzer: "kesfet",
     unuttun: "bugun",
     begendim: "begendim",
     profil: "profil",
@@ -984,6 +1077,16 @@ async function route() {
     a.classList.toggle("on", a.dataset.tab === tab),
   );
   if (r === "basla") return quickView();
+  // "Like this one" works without an export too.
+  if (r === "benzer") {
+    try {
+      if (arg) await likeView(arg, parts[2]);
+      else likeSearchView();
+    } catch (e) {
+      view.innerHTML = `<div class="empty"><h2>Şu an olmadı</h2><p>${esc(e.message || "Bir şey ters gitti.")}</p><a class="btn pri" href="#/benzer">Başka şarkı seç</a></div>`;
+    }
+    return;
+  }
   if (!profile) return introView();
   try {
     if (r === "") await homeView();

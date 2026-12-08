@@ -61,6 +61,10 @@ const track = (aid, k) => {
     preview: "https://cdnt-preview.dzcdn.net/mock.mp3",
     artist: { id: a.id, name: a.name },
     album: { id: aid * 10, title: `${a.name} Albüm`, cover_medium: pic(aid) },
+    // Tempo by artist neighbourhood (near ids play near tempos), 0 for one in seven (Deezer often lacks it).
+    bpm: hash("b" + aid + k) % 7 === 0 ? 0 : 80 + ((aid % 60) * 1.5 + k * 2),
+    gain: -8 - (aid % 5),
+    release_date: `${1995 + (aid % 30)}-05-01`,
   };
 };
 const ok = (d) =>
@@ -82,8 +86,39 @@ export function mockDeezer(url) {
   }
   if (p === "search/track") {
     const am = /artist:"([^"]+)"/.exec(q);
-    const a = am ? artistFor(am[1]) : null;
-    return ok({ data: a ? [track(a.id, 0)] : [] });
+    const a = am ? artistFor(am[1]) : artistFor(q.trim());
+    return ok({ data: a ? [0, 1, 2].map((k) => track(a.id, k)) : [] });
+  }
+  if (p === "search/album") {
+    const a = artistFor(q.trim());
+    return ok({
+      data: a
+        ? [
+            {
+              id: a.id * 10,
+              title: `${a.name} Albüm`,
+              nb_tracks: 6,
+              record_type: "album",
+              cover_medium: pic(a.id),
+              artist: { id: a.id, name: a.name },
+            },
+          ]
+        : [],
+    });
+  }
+  if ((m = /^artist\/(\d+)\/radio$/.exec(p))) {
+    // The artist's own songs mixed with neighbours' (like Deezer's radio).
+    const id = +m[1];
+    const base = id >= 100000 ? 1000 + (id % 60) : id;
+    const list = [];
+    for (let i = 0; i < 40; i++) {
+      const rid =
+        i % 5 === 0
+          ? id
+          : Math.min(1399, Math.max(1000, base + ((i * 7) % 41) - 20));
+      list.push(track(rid, i % 6));
+    }
+    return ok({ data: list });
   }
   if ((m = /^artist\/(\d+)\/related$/.exec(p))) {
     const id = +m[1];
@@ -107,7 +142,16 @@ export function mockDeezer(url) {
   if ((m = /^album\/(\d+)$/.exec(p))) {
     const aid = Math.floor(+m[1] / 10);
     const g = GENRES[hash("g" + aid) % GENRES.length];
-    return ok({ id: +m[1], genres: { data: [{ id: g[0], name: g[1] }] } });
+    const a = byId.get(aid) || extra.get(aid) || { id: aid, name: "?" };
+    return ok({
+      id: +m[1],
+      title: `${a.name} Albüm`,
+      cover_medium: pic(aid),
+      release_date: `${1995 + (aid % 30)}-05-01`,
+      artist: { id: a.id, name: a.name },
+      genres: { data: [{ id: g[0], name: g[1] }] },
+      tracks: { data: [0, 1, 2, 3, 4, 5].map((k) => ({ id: aid * 10 + k })) },
+    });
   }
   if ((m = /^track\/(\d+)$/.exec(p)))
     return ok(track(Math.floor(+m[1] / 10), +m[1] % 10));
