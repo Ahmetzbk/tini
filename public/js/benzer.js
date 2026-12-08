@@ -47,6 +47,11 @@ export async function seedOf(kind, id, api) {
       bpm: median(ts.map((t) => t && t.bpm)),
       gain: median(ts.map((t) => t && t.gain && -t.gain)) * -1 || null,
       skip: new Set(al.tracks),
+      // The album's best-known song opens the playlist.
+      top:
+        ts
+          .filter((t) => t && t.id)
+          .sort((x, y) => (y.rank || 0) - (x.rank || 0))[0] || null,
     };
   }
   const s = await api.sarki(id);
@@ -62,6 +67,7 @@ export async function seedOf(kind, id, api) {
     yil: s.yil || (al && al.yil),
     genres: (al && al.genres) || [],
     bpm: s.bpm,
+    dur: s.dur || 0,
     gain: s.gain,
     skip: new Set([s.id]),
   };
@@ -172,6 +178,7 @@ export async function likeThis(
       yeni: known.size > 0 && !same && !known.has(norm(c.a)),
       same,
       bpm: d.bpm || 0,
+      dur: c.dur || d.dur || 0,
       neden: why
         .sort((x, y) => y[0] - x[0])
         .slice(0, 2)

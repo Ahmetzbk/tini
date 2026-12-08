@@ -1024,15 +1024,52 @@ async function likeView(kind, id) {
     yalnizYeni: yalniz,
     onStep: (s, f) => loadingView(s, f),
   });
+  // A playlist: the picked song (or the album's best-known one) first, the similar ones after.
+  const src =
+    kind === "a"
+      ? seed.top
+      : {
+          id: seed.id,
+          t: seed.t,
+          a: seed.a,
+          aid: seed.aid,
+          img: seed.img,
+          dur: seed.dur,
+        };
+  const first =
+    src && src.id
+      ? {
+          key: "dz" + src.id,
+          t: src.t,
+          a: src.a,
+          aid: src.aid,
+          img: src.img || seed.img,
+          dz: src.id,
+          uri: "",
+          sp: "",
+          yeni: false,
+          dur: src.dur || 0,
+          neden:
+            kind === "a"
+              ? "Albümün en bilinen şarkısı · listeyi açar"
+              : "Seçtiğin şarkı · listeyi açar",
+        }
+      : null;
+  const list = first ? [first, ...tracks] : tracks;
+  const mins = Math.round(list.reduce((a, t) => a + (t.dur || 0), 0) / 60);
   const bits = [esc(seed.a)];
   if (seed.bpm) bits.push(`tempo ${Math.round(seed.bpm)} BPM`);
   if (seed.genres && seed.genres[0]) bits.push(esc(seed.genres[0].name));
   if (seed.yil) bits.push(seed.yil);
   listView({
-    tag: kind === "a" ? "Bu albüme benzer" : "Bu şarkıya benzer",
+    tag:
+      "Çalma listesi · " +
+      (kind === "a" ? "bu albüme benzer" : "bu şarkıya benzer"),
     title: `${seed.t} gibi`,
-    sub: bits.join(" · "),
-    tracks,
+    sub:
+      bits.join(" · ") +
+      `<br>${list.length} şarkı${mins ? ` · yaklaşık ${mins} dk` : ""}`,
+    tracks: list,
     key: "benzer",
     note: `<div class="chips" style="margin-top:14px">
         ${
@@ -1047,6 +1084,7 @@ async function likeView(kind, id) {
     ? `<img class="seed-cover" src="${esc(seed.img)}" alt="" />`
     : "";
   $(".lhead", view).insertAdjacentHTML("afterbegin", cover);
+  if (first) $(".tracks", view)?.classList.add("pl");
   $$("[data-yeni]", view).forEach(
     (b) =>
       (b.onclick = () => {

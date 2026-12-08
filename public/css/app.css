@@ -1610,3 +1610,21 @@ body.storying {
   font: 800 24px var(--disp);
   color: var(--acc);
 }
+
+/* the picked song opens a "like this" playlist */
+.tracks.pl .tr:first-child {
+  margin: 0 -10px 6px;
+  padding: 10px;
+  border-radius: 14px;
+  border-bottom: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 122, 61, 0.16),
+    rgba(255, 122, 61, 0.04)
+  );
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.tracks.pl .tr:first-child .tr-w {
+  color: var(--acc2);
+  font-weight: 600;
+}

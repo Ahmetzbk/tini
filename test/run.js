@@ -487,7 +487,10 @@ ok(
   ok(LY.length > 5 && LY.every((t) => t.yeni), "like: new artists only");
   const aseed = await B.seedOf("a", found.albums[0].id, api);
   ok(
-    aseed.bpm > 0 && aseed.skip.size === 6,
+    aseed.bpm > 0 &&
+      aseed.skip.size === 6 &&
+      aseed.top &&
+      aseed.skip.has(aseed.top.id),
     "like: an album seeds by its songs' tempo",
   );
   const LA = await B.likeThis(aseed, api, {});

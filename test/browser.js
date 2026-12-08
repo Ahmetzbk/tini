@@ -460,6 +460,25 @@ export async function browser(root, ok, zipBuf, ytZip) {
       "like: titled after the seed",
     );
     check(!!(await page.$(".seed-cover")), "like: the seed's cover on top");
+    const firstRow = await page
+      .$eval(".tracks.pl .tr:first-child", (e) => ({
+        t: e.querySelector(".tr-t").textContent,
+        w: e.querySelector(".tr-w").textContent,
+      }))
+      .catch(() => null);
+    const seedTitle = (
+      await page.$eval(".lhead h1", (e) => e.textContent)
+    ).replace(/ gibi$/, "");
+    check(
+      !!firstRow && firstRow.t === seedTitle && /Seçtiğin/.test(firstRow.w),
+      "like: the picked song opens the playlist",
+    );
+    check(
+      /şarkı · yaklaşık \d+ dk/.test(
+        await page.$eval(".lhead .sub", (e) => e.textContent),
+      ),
+      "like: the playlist's length",
+    );
     await page.screenshot({ path: path.join(shots, "18-like-list.png") });
     await page.goto(base + "#/benzer");
     await page.waitForSelector(".seeds .seed");
